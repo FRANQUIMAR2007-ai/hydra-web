@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=1280">
+<title>HYDRA — Diagnóstico da TV</title>
+<!-- Página INDEPENDENTE do servidor Python: ES5, sem fetch, sem credenciais, sem chamadas ao PC ou à rede de casa.
+     Tudo que ela usa está nesta pasta (vídeo, HLS, legenda, imagem). Funciona servida de qualquer hospedagem HTTPS. -->
+<style type="text/css">
+body { margin: 0; background: #0d1117; color: #f0f3f6; font-family: Arial, Helvetica, sans-serif; font-size: 24px; }
+#tudo { width: 1220px; margin: 0 auto; padding: 24px 0; }
+h1 { font-size: 40px; margin: 0 0 6px 0; letter-spacing: 4px; }
+h1 span { color: #e5b53a; }
+#sub { color: #9aa6b2; font-size: 20px; margin-bottom: 16px; }
+.item { display: inline-block; width: 268px; height: 96px; margin: 0 12px 12px 0; padding: 12px 14px; vertical-align: top;
+  background: #161b22; border: 4px solid #30363d; font-size: 23px; }
+.item span { display: block; color: #9aa6b2; font-size: 17px; margin-top: 6px; }
+.foco { border-color: #e5b53a; background: #2a2412; }
+table { border-collapse: collapse; width: 100%; font-size: 19px; margin-top: 8px; }
+td { border-bottom: 1px solid #30363d; padding: 5px 8px; vertical-align: top; }
+td.r { width: 150px; font-weight: bold; }
+.ok { color: #3fb950; } .falha { color: #f85149; } .pend { color: #9aa6b2; }
+#palco { display: none; margin-top: 8px; }
+video { width: 854px; height: 480px; background: #000; }
+#tecla { font-size: 30px; color: #e5b53a; min-height: 40px; }
+#img { width: 160px; height: 90px; vertical-align: middle; }
+</style>
+</head>
+<body>
+<div id="tudo">
+  <h1>HYDRA <span>diagnóstico</span></h1>
+  <div id="sub">Use as setas e OK. Voltar retorna ao menu. Cada teste mostra o resultado na tabela abaixo.</div>
+  <div id="menu">
+    <div class="item" id="i0" data-t="tudo">Testar tudo<span>roda todos em sequência</span></div>
+    <div class="item" id="i1" data-t="mp4">Vídeo MP4<span>H.264 + AAC próprio</span></div>
+    <div class="item" id="i2" data-t="hls">Vídeo HLS<span>lista .m3u8 própria</span></div>
+    <div class="item" id="i3" data-t="leg">Legendas<span>WebVTT</span></div>
+    <div class="item" id="i4" data-t="audio">Áudio<span>esquerda e direita</span></div>
+    <div class="item" id="i5" data-t="teclas">Teclas do controle<span>mostra o código</span></div>
+    <div class="item" id="i6" data-t="info">Navegador<span>versão, tela, recursos</span></div>
+    <div class="item" id="i7" data-t="recarregar">Recarregar<span>começar de novo</span></div>
+  </div>
+  <div id="tecla"></div>
+  <div id="palco"><video id="video" controls="controls" preload="none"></video></div>
+  <table id="res"><tbody></tbody></table>
+  <audio id="audio" preload="none" src="midia/audio-esq-dir.m4a"></audio>
+</div>
+<script type="text/javascript">
+(function () {
+  var itens = [], foco = 0, COLS = 4, modo = "menu", i, fila = [], ultimoVoltar = 0;
+  for (i = 0; i < 8; i++) { itens.push(document.getElementById("i" + i)); }
+  var tb = document.getElementById("res").getElementsByTagName("tbody")[0];
+  var video = document.getElementById("video"), audio = document.getElementById("audio"), palco = document.getElementById("palco");
+  var linhas = {};
+  function txt(s) { return document.createTextNode(String(s)); }
+  function resultado(id, nome, estado, detalhe) {
+    var tr = linhas[id];
+    if (!tr) { tr = document.createElement("tr"); tr.appendChild(document.createElement("td")); tr.appendChild(document.createElement("td")); tr.appendChild(document.createElement("td")); tb.appendChild(tr); linhas[id] = tr; }
+    var c = tr.getElementsByTagName("td");
+    c[0].className = "r"; c[0].innerHTML = ""; c[0].appendChild(txt(nome));
+    c[1].className = estado === "ok" ? "ok" : (estado === "falha" ? "falha" : "pend");
+    c[1].innerHTML = ""; c[1].appendChild(txt(estado === "ok" ? "FUNCIONOU" : (estado === "falha" ? "FALHOU" : "aguardando…")));
+    c[2].innerHTML = ""; c[2].appendChild(txt(detalhe || ""));
+    try { localStorage.setItem("hydra.diag." + id, estado + "|" + (detalhe || "")); } catch (e) {}
+  }
+  function marcar() { for (var k = 0; k < itens.length; k++) { itens[k].className = (k === foco) ? "item foco" : "item"; } }
+  function suporte(tipo) { try { return video.canPlayType(tipo) || "não"; } catch (e) { return "erro"; } }
+
+  function testarVideo(id, nome, src, depois) {
+    palco.style.display = "block"; modo = "video";
+    resultado(id, nome, "pend", src);
+    var pronto = false, t0 = new Date().getTime();
+    function fim(ok, det) { if (pronto) { return; } pronto = true; clearTimeout(lim); resultado(id, nome, ok ? "ok" : "falha", det); if (depois) { setTimeout(depois, 400); } }
+    var lim = setTimeout(function () { fim(false, "sem reprodução em 20 s (readyState=" + video.readyState + ")"); }, 20000);
+    video.onerror = function () { fim(false, "erro do elemento de vídeo, código " + (video.error ? video.error.code : "?")); };
+    video.ontimeupdate = function () {
+      if (video.currentTime > 1.5) { fim(true, "tocou " + video.currentTime.toFixed(1) + " s; " + (video.videoWidth || "?") + "x" + (video.videoHeight || "?") + "; início em " + (new Date().getTime() - t0) + " ms"); }
+    };
+    while (video.firstChild) { video.removeChild(video.firstChild); }
+    video.src = src;
+    try { video.load(); } catch (e) {}
+    try { var p = video.play(); if (p && p.then) { p.then(null, function (e) { fim(false, "play() recusado: " + e); }); } } catch (e2) { fim(false, "play() erro: " + e2); }
+  }
+  function testarLegenda(depois) {
+    palco.style.display = "block"; modo = "video";
+    resultado("leg", "Legendas WebVTT", "pend", "");
+    while (video.firstChild) { video.removeChild(video.firstChild); }
+    video.src = "midia/teste.mp4";
+    var tr = document.createElement("track");
+    tr.kind = "subtitles"; tr.src = "midia/teste.pt.vtt"; tr.srclang = "pt"; tr.label = "Português"; tr["default"] = true;
+    video.appendChild(tr);
+    var feito = false;
+    function fim(ok, det) { if (feito) { return; } feito = true; resultado("leg", "Legendas WebVTT", ok ? "ok" : "falha", det); if (depois) { setTimeout(depois, 400); } }
+    setTimeout(function () {
+      try {
+        var t = video.textTracks && video.textTracks[0];
+        if (!t) { return fim(false, "textTracks indisponível"); }
+        t.mode = "showing";
+        var n = t.cues ? t.cues.length : 0;
+        fim(n > 0, n > 0 ? (n + " falas carregadas; a 1ª aparece aos 1 s — confira na tela") : "nenhuma fala carregada");
+      } catch (e) { fim(false, "erro: " + e); }
+    }, 4000);
+    try { video.play(); } catch (e) {}
+  }
+  function testarAudio(depois) {
+    resultado("audio", "Áudio estéreo", "pend", "ouça: 3 s à esquerda (grave), 3 s à direita (agudo)");
+    var feito = false;
+    audio.onerror = function () { if (!feito) { feito = true; resultado("audio", "Áudio estéreo", "falha", "arquivo não reproduziu (AAC/M4A)"); if (depois) { depois(); } } };
+    audio.ontimeupdate = function () { if (!feito && audio.currentTime > 1) { feito = true; resultado("audio", "Áudio estéreo", "ok", "tocando — confirme se o som trocou de lado"); if (depois) { setTimeout(depois, 5500); } } };
+    try { audio.currentTime = 0; } catch (e) {}
+    try { audio.play(); } catch (e2) { feito = true; resultado("audio", "Áudio estéreo", "falha", "play() erro: " + e2); if (depois) { depois(); } }
+  }
+  function info() {
+    var ua = navigator.userAgent;
+    resultado("ua", "Navegador", "ok", ua.substring(0, 160));
+    resultado("tela", "Tela", "ok", screen.width + "x" + screen.height + " (janela " + (window.innerWidth || document.documentElement.clientWidth) + "x" + (window.innerHeight || document.documentElement.clientHeight) + ")");
+    resultado("https", "HTTPS", location.protocol === "https:" ? "ok" : "falha", "endereço desta página: " + location.protocol + "//" + location.host);
+    var armaz = false; try { localStorage.setItem("hydra.t", "1"); armaz = localStorage.getItem("hydra.t") === "1"; } catch (e) {}
+    resultado("armaz", "Armazenamento local", armaz ? "ok" : "falha", armaz ? "localStorage funciona (lembra preferências)" : "localStorage bloqueado");
+    resultado("codecs", "Codecs declarados", "ok", "H.264=" + suporte('video/mp4; codecs="avc1.42E01E, mp4a.40.2"') + " · HLS=" + suporte("application/vnd.apple.mpegurl") +
+      " · HEVC=" + suporte('video/mp4; codecs="hvc1.1.6.L93.B0"') + " · VP9=" + suporte('video/webm; codecs="vp9"'));
+    var es = "ES5"; try { eval("let a = 1; const f = (x) => x;"); es = "ES2015+"; } catch (e) {}
+    resultado("js", "JavaScript", "ok", es + (window.fetch ? " · fetch" : " · sem fetch") + (window.Promise ? " · Promise" : " · sem Promise") + (window.MediaSource ? " · MSE" : " · sem MSE"));
+    var img = new Image(), t0 = new Date().getTime();
+    img.onload = function () { resultado("img", "Imagem", "ok", "JPEG " + img.width + "x" + img.height + " em " + (new Date().getTime() - t0) + " ms"); };
+    img.onerror = function () { resultado("img", "Imagem", "falha", "JPEG não carregou"); };
+    img.src = "midia/poster.jpg?_=" + t0;
+  }
+  function sairVideo() { try { video.pause(); } catch (e) {} palco.style.display = "none"; modo = "menu"; marcar(); }
+  function tudo() {
+    info();
+    fila = [function (n) { testarVideo("mp4", "Vídeo MP4 (H.264/AAC)", "midia/teste.mp4", n); },
+            function (n) { testarVideo("hls", "Vídeo HLS (.m3u8)", "midia/hls/canal.m3u8", n); },
+            function (n) { testarLegenda(n); },
+            function (n) { sairVideo(); testarAudio(n); }];
+    var k = 0;
+    function prox() { if (k < fila.length) { var f = fila[k]; k++; f(prox); } else { sairVideo(); document.getElementById("tecla").innerHTML = "Testes concluídos. Fotografe esta tela para registrar o resultado."; } }
+    prox();
+  }
+  function acao(t) {
+    if (t === "tudo") { tudo(); }
+    else if (t === "mp4") { testarVideo("mp4", "Vídeo MP4 (H.264/AAC)", "midia/teste.mp4"); }
+    else if (t === "hls") { testarVideo("hls", "Vídeo HLS (.m3u8)", "midia/hls/canal.m3u8"); }
+    else if (t === "leg") { testarLegenda(); }
+    else if (t === "audio") { testarAudio(); }
+    else if (t === "info") { info(); }
+    else if (t === "teclas") { modo = "teclas"; document.getElementById("tecla").innerHTML = "Aperte os botões do controle. Voltar duas vezes rápido sai."; }
+    else if (t === "recarregar") { window.location.reload(); }
+  }
+  function tecla(ev) {
+    ev = ev || window.event;
+    var c = ev.keyCode || ev.which, VOLTAR = (c === 8 || c === 27 || c === 461 || c === 10009 || c === 166);
+    if (modo === "teclas") {
+      var el = document.getElementById("tecla"); el.innerHTML = ""; el.appendChild(txt("Tecla: keyCode=" + c + (ev.key ? " key=" + ev.key : "") + (ev.code ? " code=" + ev.code : "")));
+      resultado("tec" + c, "Tecla " + c, "ok", (ev.key || "") + " " + (ev.code || ""));
+      if (VOLTAR) { var agora = new Date().getTime(); if (agora - ultimoVoltar < 1500) { modo = "menu"; el.innerHTML = ""; } ultimoVoltar = agora; }
+      if (ev.preventDefault) { ev.preventDefault(); } return false;
+    }
+    if (modo === "video") {
+      if (VOLTAR) { sairVideo(); }
+      else if (c === 13 || c === 415 || c === 19) { if (video.paused) { video.play(); } else { video.pause(); } }
+      if (ev.preventDefault) { ev.preventDefault(); } return false;
+    }
+    if (c === 37 && foco % COLS > 0) { foco--; }
+    else if (c === 39 && foco % COLS < COLS - 1 && foco < itens.length - 1) { foco++; }
+    else if (c === 38 && foco - COLS >= 0) { foco -= COLS; }
+    else if (c === 40 && foco + COLS < itens.length) { foco += COLS; }
+    else if (c === 13) { acao(itens[foco].getAttribute("data-t")); }
+    else { return true; }
+    marcar(); if (ev.preventDefault) { ev.preventDefault(); } return false;
+  }
+  if (document.addEventListener) { document.addEventListener("keydown", tecla, false); } else { document.onkeydown = tecla; }
+  for (i = 0; i < itens.length; i++) { (function (n) { itens[n].onclick = function () { foco = n; marcar(); acao(itens[n].getAttribute("data-t")); }; })(i); }
+  window.HYDRA_DIAG = { tudo: tudo, info: info, linhas: function () { var o = {}; for (var k in linhas) { var c = linhas[k].getElementsByTagName("td"); o[k] = c[1].className; } return o; } };
+  marcar(); info();
+})();
+</script>
+</body>
+</html>

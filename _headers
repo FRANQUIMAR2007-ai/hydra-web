@@ -1,0 +1,8 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Content-Security-Policy: default-src 'self'; img-src 'self' https://archive.org https://*.archive.org https://download.blender.org; media-src 'self' blob: https://archive.org https://*.archive.org https://download.blender.org; connect-src 'self' https://archive.org https://*.archive.org https://download.blender.org; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'
+/*.m3u8
+  Content-Type: application/vnd.apple.mpegurl
+/*.ts
+  Content-Type: video/mp2t

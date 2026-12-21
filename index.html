@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=1280">
+<title>HYDRA Web</title>
+<!-- HYDRA Web: versão ESTÁTICA, para hospedagem HTTPS independente do PC. ES5, sem fetch obrigatório, sem segredos,
+     sem endereço do PC ou da rede de casa. Lê só catalogo.json (público) desta mesma pasta. -->
+<style type="text/css">
+body { margin: 0; background: #0b0e14; color: #eef1f6; font-family: Arial, Helvetica, sans-serif; overflow-x: hidden; }
+#topo { padding: 26px 56px 6px; }
+h1 { margin: 0; font-size: 38px; letter-spacing: 5px; }
+h1 span { color: #e5b53a; font-weight: normal; letter-spacing: 2px; font-size: 24px; margin-left: 10px; }
+#aviso { color: #98a3b3; font-size: 17px; margin-top: 6px; max-width: 1100px; }
+.secao { padding: 10px 56px 4px; }
+.secao h2 { font-size: 25px; margin: 14px 0 4px; }
+.secao .nota { color: #98a3b3; font-size: 15px; margin-bottom: 8px; max-width: 1120px; }
+.linha { white-space: nowrap; overflow: hidden; height: 268px; }
+.card { display: inline-block; vertical-align: top; width: 238px; height: 248px; margin: 6px 16px 6px 0; background: #161b24;
+  border: 4px solid #161b24; white-space: normal; position: relative; overflow: hidden; }
+.card .capa { width: 238px; height: 134px; background: #222a36 center center no-repeat; background-size: cover; }
+.card .t { font-size: 19px; font-weight: bold; padding: 8px 10px 2px; }
+.card .m { font-size: 14px; color: #98a3b3; padding: 0 10px; }
+.card .lic { position: absolute; left: 8px; top: 8px; background: rgba(0,0,0,.75); font-size: 12px; padding: 3px 6px; }
+.linha.filtros { height: auto; padding-bottom: 4px; }
+.card.filtro:before { content: ""; display: inline-block; width: 14px; height: 14px; margin-right: 10px; vertical-align: middle; }
+.card.cor0:before { background: #e53935; } .card.cor1:before { background: #43a047; } .card.cor2:before { background: #fdd835; }
+.card.filtro { width: auto; height: auto; padding: 10px 22px; font-size: 18px; font-weight: bold; } .card.filtro.ativo { background: #e5b53a; color: #111; }
+.card.atalho .capa { background: #1d2736; text-align: center; line-height: 134px; font-size: 22px; color: #e5b53a; }
+.card.foco { border-color: #e5b53a; }
+#det { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(8,10,14,.96); padding: 18px 56px; font-size: 18px; border-top: 2px solid #30363d; }
+#det b { font-size: 24px; }
+#det .c { color: #98a3b3; font-size: 15px; margin-top: 6px; }
+#player { display: none; position: fixed; left: 0; top: 0; width: 100%; height: 100%; background: #000; }
+#player video { width: 100%; height: 100%; }
+#erro { position: fixed; right: 30px; top: 24px; background: #5a1d1d; padding: 10px 16px; font-size: 18px; display: none; }
+</style>
+</head>
+<body>
+<div id="topo"><h1>HYDRA <span>web · sem PC</span></h1>
+  <div id="aviso">Funciona com o computador desligado: estes filmes vêm direto do Internet Archive e da Blender Foundation (licença aberta / domínio público), e os atalhos abrem os sites oficiais. Sua biblioteca pessoal do Jellyfin não aparece aqui.</div>
+</div>
+<div id="lista"></div>
+<div id="det"></div>
+<div id="player"><video id="video" controls="controls"></video></div>
+<div id="erro"></div>
+<script type="text/javascript">
+(function () {
+  var cards = [], linhas = [], fl = 0, fc = 0, dados = null, filtro = "todos";
+  var FILTROS = [["todos", "Todos"], ["sem_anuncios", "Sem anúncios"], ["gratis", "Só grátis"]];
+  function passa(li) {  // filtro de publicidade/custo; títulos indisponíveis (verificador) nunca aparecem
+    if (li.disponivel === false) { return false; }
+    if (!li.link) { return true; }  // filmes livres: grátis e sem anúncios
+    if (filtro === "sem_anuncios") { return !!li.anuncios && li.anuncios.indexOf("Sem anúncios") === 0; }
+    if (filtro === "gratis") { return li.custo === "Grátis"; }
+    return true;
+  }
+  var lista = document.getElementById("lista"), det = document.getElementById("det"), player = document.getElementById("player"), video = document.getElementById("video");
+  function el(tag, cls, texto) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (texto) { e.appendChild(document.createTextNode(texto)); } return e; }
+  function erro(t) { var e = document.getElementById("erro"); e.innerHTML = ""; e.appendChild(document.createTextNode(t)); e.style.display = "block"; setTimeout(function () { e.style.display = "none"; }, 6000); }
+  function seguro(u) { return typeof u === "string" && u.indexOf("https://") === 0; }
+  function montar() {
+    var s, i, sec, li;
+    lista.innerHTML = ""; linhas = []; cards = [];
+    var bf = el("div", "secao"), lf = el("div", "linha filtros"), af = [];
+    for (i = 0; i < FILTROS.length; i++) {
+      var cf = el("div", "card filtro cor" + i + (FILTROS[i][0] === filtro ? " ativo" : ""), FILTROS[i][1]);
+      cf.item = { filtro: FILTROS[i][0], titulo: "Filtro: " + FILTROS[i][1], sinopse: "Mostra os atalhos conforme custo e anúncios informados. Filmes livres são grátis e sem anúncios." };
+      (function (cc, l, c) { cc.onclick = function () { fl = l; fc = c; abrir(); }; })(cf, 0, i);
+      lf.appendChild(cf); af.push(cf);
+    }
+    bf.appendChild(lf); lista.appendChild(bf); linhas.push(af);
+    for (s = 0; s < dados.secoes.length; s++) {
+      sec = dados.secoes[s];
+      var box = el("div", "secao"); box.appendChild(el("h2", "", sec.titulo));
+      if (sec.nota) { box.appendChild(el("div", "nota", sec.nota)); }
+      var linha = el("div", "linha"); var arr = [];
+      for (i = 0; i < sec.itens.length; i++) {
+        li = sec.itens[i];
+        if (!passa(li)) { continue; }
+        var c = el("div", "card" + (li.link ? " atalho" : ""));
+        var capa = el("div", "capa", li.link ? "abrir site ↗" : "");
+        if (seguro(li.capa)) { capa.setAttribute("data-capa", li.capa); }
+        c.appendChild(capa);
+        if (li.licenca) { c.appendChild(el("div", "lic", li.licenca)); }
+        c.appendChild(el("div", "t", li.titulo));
+        c.appendChild(el("div", "m", li.link ? (li.custo + " · " + li.anuncios + (li.acesso ? " · " + li.acesso : "")) : (li.ano + " · " + li.duracao + " · " + li.classificacao)));
+        c.item = li; c.l = linhas.length; c.c = arr.length; cards.push(c);
+        (function (cc) { cc.onclick = function () { fl = cc.l; fc = cc.c; marcar(); abrir(); }; })(c);
+        linha.appendChild(c); arr.push(c);
+      }
+      if (arr.length) { box.appendChild(linha); lista.appendChild(box); linhas.push(arr); }
+    }
+    if (fl >= linhas.length) { fl = 0; } fc = Math.min(fc, linhas[fl].length - 1);
+    marcar();
+  }
+  function carregarCapas(l) {  // carregamento preguiçoso: só a linha em foco e a seguinte
+    for (var k = l; k <= l + 1 && k < linhas.length; k++) { for (var j = 0; j < linhas[k].length; j++) {
+      var cp = linhas[k][j].firstChild, u = cp && cp.getAttribute ? cp.getAttribute("data-capa") : null; if (u) { cp.style.backgroundImage = "url(" + u + ")"; cp.removeAttribute("data-capa"); } } }
+  }
+  function marcar() {
+    for (var l = 0; l < linhas.length; l++) { for (var c = 0; c < linhas[l].length; c++) { linhas[l][c].className = linhas[l][c].className.replace(" foco", "") + ((l === fl && c === fc) ? " foco" : ""); } }
+    var card = linhas[fl][fc], it = card.item;
+    card.parentNode.scrollLeft = Math.max(0, fc - 3) * 258;
+    var topo = card.parentNode.parentNode.offsetTop - 120; window.scrollTo(0, topo < 0 ? 0 : topo);
+    carregarCapas(fl);
+    det.innerHTML = "";
+    det.appendChild(el("b", "", it.titulo));
+    det.appendChild(el("div", "", it.sinopse || ("Atalho para o site oficial: " + it.link)));
+    det.appendChild(el("div", "c", it.filtro ? "OK aplica o filtro" : it.link ? "OK abre o site oficial (o login, a reprodução, os anúncios e a programação são do serviço)." :
+      ("OK assiste · " + it.formato + " · " + it.licenca + " · " + it.atribuicao + (it.verificado ? " · disponibilidade conferida em " + it.verificado : ""))));
+  }
+  function abrir() {
+    var it = linhas[fl][fc].item;
+    if (it.filtro) { filtro = it.filtro; fc = linhas[0].length ? fc : 0; montar(); return; }
+    if (it.link) { if (seguro(it.link)) { window.location.href = it.link; } return; }
+    if (!seguro(it.video)) { return erro("Endereço de vídeo inválido."); }
+    player.style.display = "block"; video.src = it.video;
+    video.onerror = function () { erro("Este vídeo não abriu neste aparelho (formato ou rede)."); fechar(); };
+    try { var p = video.play(); if (p && p.then) { p.then(null, function () {}); } } catch (e) {}
+  }
+  function fechar() { try { video.pause(); } catch (e) {} video.removeAttribute("src"); try { video.load(); } catch (e2) {} player.style.display = "none"; marcar(); }
+  document.onkeydown = function (ev) {
+    ev = ev || window.event; var k = ev.keyCode, voltar = (k === 8 || k === 27 || k === 461 || k === 10009 || k === 166);
+    if (player.style.display === "block") {
+      if (voltar || k === 413) { fechar(); } else if (k === 13 || k === 415 || k === 19) { if (video.paused) { video.play(); } else { video.pause(); } }
+      else if (k === 37 || k === 412) { video.currentTime = Math.max(0, video.currentTime - 10); } else if (k === 39 || k === 417) { video.currentTime += 10; } else { return true; }
+      return false;
+    }
+    // teclas coloridas do controle (403 vermelha, 404 verde, 405 amarela): atalhos dos filtros
+    if (k >= 403 && k <= 405) { filtro = FILTROS[k - 403][0]; fl = 0; fc = k - 403; montar(); return false; }
+    if (k === 37 && fc > 0) { fc--; } else if (k === 39 && fc < linhas[fl].length - 1) { fc++; }
+    else if (k === 38 && fl > 0) { fl--; fc = Math.min(fc, linhas[fl].length - 1); }
+    else if (k === 40 && fl < linhas.length - 1) { fl++; fc = Math.min(fc, linhas[fl].length - 1); }
+    else if (k === 13) { abrir(); return false; } else { return true; }
+    marcar(); return false;
+  };
+  var x = new XMLHttpRequest();
+  x.open("GET", "catalogo.json", true);
+  x.onreadystatechange = function () {
+    if (x.readyState !== 4) { return; }
+    try { dados = JSON.parse(x.responseText); montar(); } catch (e) { erro("Não foi possível ler o catálogo."); }
+  };
+  x.send(null);
+  window.HYDRA_WEB = { estado: function () { return { linhas: linhas.length, itens: cards.length, foco: [fl, fc], tocando: player.style.display === "block", tempo: video.currentTime }; } };
+})();
+</script>
+</body>
+</html>
