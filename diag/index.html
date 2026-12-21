@@ -120,6 +120,18 @@ video { width: 854px; height: 480px; background: #000; }
     resultado("armaz", "Armazenamento local", armaz ? "ok" : "falha", armaz ? "localStorage funciona (lembra preferências)" : "localStorage bloqueado");
     resultado("codecs", "Codecs declarados", "ok", "H.264=" + suporte('video/mp4; codecs="avc1.42E01E, mp4a.40.2"') + " · HLS=" + suporte("application/vnd.apple.mpegurl") +
       " · HEVC=" + suporte('video/mp4; codecs="hvc1.1.6.L93.B0"') + " · VP9=" + suporte('video/webm; codecs="vp9"'));
+    // DRM (EME): Crunchyroll, Netflix, Prime e afins pelo navegador exigem Widevine/PlayReady. Só detecta; não contorna nada.
+    var drm = [["com.widevine.alpha", "Widevine"], ["com.microsoft.playready", "PlayReady"]], drmRes = [], drmFeitos = 0;
+    function drmFim(nome, ok) {
+      drmRes.push(nome + (ok ? " sim" : " não")); drmFeitos++;
+      if (drmFeitos === drm.length) { var algum = drmRes.join(" ").indexOf("sim") >= 0;
+        resultado("drm", "DRM (sites pagos)", algum ? "ok" : "falha", drmRes.join(" · ") + (algum ? " — sites como Crunchyroll podem funcionar se aceitarem este navegador" : " — Crunchyroll/Netflix/Prime NÃO tocam por este navegador")); }
+    }
+    if (!navigator.requestMediaKeySystemAccess) { resultado("drm", "DRM (sites pagos)", "falha", "sem EME — Crunchyroll/Netflix/Prime NÃO tocam por este navegador"); }
+    else { for (var d = 0; d < drm.length; d++) { (function (par) {
+      try { navigator.requestMediaKeySystemAccess(par[0], [{ initDataTypes: ["cenc"], videoCapabilities: [{ contentType: 'video/mp4; codecs="avc1.42E01E"' }] }])
+        .then(function () { drmFim(par[1], true); }, function () { drmFim(par[1], false); }); } catch (e) { drmFim(par[1], false); }
+    })(drm[d]); } }
     var es = "ES5"; try { eval("let a = 1; const f = (x) => x;"); es = "ES2015+"; } catch (e) {}
     resultado("js", "JavaScript", "ok", es + (window.fetch ? " · fetch" : " · sem fetch") + (window.Promise ? " · Promise" : " · sem Promise") + (window.MediaSource ? " · MSE" : " · sem MSE"));
     var img = new Image(), t0 = new Date().getTime();

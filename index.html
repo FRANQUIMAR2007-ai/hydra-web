@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=1280">
 <title>HYDRA Web</title>
 <!-- HYDRA Web: versão ESTÁTICA, para hospedagem HTTPS independente do PC. ES5, sem fetch obrigatório, sem segredos,
-     sem endereço do PC ou da rede de casa. Lê só catalogo.json (público) desta mesma pasta. -->
+     sem endereço do PC ou da rede de casa. Lê catalogo.json (público) desta pasta e, se você configurar, a SUA lista IPTV (endereço guardado só no localStorage desta TV). -->
 <style type="text/css">
 body { margin: 0; background: #0b0e14; color: #eef1f6; font-family: Arial, Helvetica, sans-serif; overflow-x: hidden; }
 #topo { padding: 26px 56px 6px; }
@@ -34,6 +34,17 @@ h1 span { color: #e5b53a; font-weight: normal; letter-spacing: 2px; font-size: 2
 #det .c { color: #98a3b3; font-size: 15px; margin-top: 6px; }
 #player { display: none; position: fixed; left: 0; top: 0; width: 100%; height: 100%; background: #000; }
 #player video { width: 100%; height: 100%; }
+#aovivo { display: none; position: fixed; left: 0; top: 0; width: 100%; height: 100%; background: #000; }
+#aovivo iframe { width: 100%; height: 100%; border: 0; }
+#osd { position: fixed; left: 40px; bottom: 34px; background: rgba(8,10,14,.88); padding: 12px 20px; font-size: 20px; display: none; max-width: 1100px; }
+#osd .c { color: #98a3b3; font-size: 15px; margin-top: 4px; }
+#cfg { display: none; position: fixed; left: 120px; right: 120px; top: 90px; background: #161b24; border: 3px solid #e5b53a; padding: 26px 34px; font-size: 19px; }
+#cfg h2 { margin: 0 0 8px; } #cfg .c { color: #98a3b3; font-size: 15px; margin: 8px 0; }
+#cfg input { width: 100%; box-sizing: border-box; font-size: 20px; padding: 10px; background: #0b0e14; color: #eef1f6; border: 3px solid #30363d; }
+#cfg input.foco, #cfg .bt.foco { border-color: #e5b53a; }
+#cfg .bt { display: inline-block; margin: 14px 14px 0 0; padding: 10px 22px; background: #222a36; border: 3px solid #222a36; }
+#cfg #cfgmsg { margin-top: 12px; color: #e5b53a; }
+.card.iptv .capa { background: #1d2736 center center no-repeat; background-size: contain; text-align: center; line-height: 134px; font-size: 20px; color: #e5b53a; }
 #erro { position: fixed; right: 30px; top: 24px; background: #5a1d1d; padding: 10px 16px; font-size: 18px; display: none; }
 </style>
 </head>
@@ -44,11 +55,22 @@ h1 span { color: #e5b53a; font-weight: normal; letter-spacing: 2px; font-size: 2
 <div id="lista"></div>
 <div id="det"></div>
 <div id="player"><video id="video" controls="controls"></video></div>
+<div id="aovivo"></div>
+<div id="osd"></div>
+<div id="cfg"><h2>Minha lista IPTV</h2>
+  <div>Endereço da lista (.m3u / .m3u8) de um serviço que você tem direito de usar:</div>
+  <input id="cfgurl" type="url" autocomplete="off" spellcheck="false">
+  <div class="c">Fica guardado só nesta TV (não vai para o GitHub nem para o PC). Listas com <b>http://</b> (sem "s") não tocam por esta página segura; use o HYDRA no PC para elas. Listas piratas ou de canais pagos "liberados" não são suportadas.</div>
+  <div><span class="bt" id="cfgsalvar">Salvar e carregar</span><span class="bt" id="cfgapagar">Apagar lista</span><span class="bt" id="cfgvoltar">Voltar</span></div>
+  <div id="cfgmsg"></div>
+</div>
 <div id="erro"></div>
 <script type="text/javascript">
 (function () {
-  var cards = [], linhas = [], fl = 0, fc = 0, dados = null, filtro = "todos";
+  var cards = [], linhas = [], fl = 0, fc = 0, dados = null, filtro = "todos", modo = "grade";
   var FILTROS = [["todos", "Todos"], ["sem_anuncios", "Sem anúncios"], ["gratis", "Só grátis"]];
+  var CHAVE_IPTV = "hydra.iptv.url", MAX_CANAIS = 3000, POR_LINHA = 100, MAX_GRUPOS = 20;
+  var minha = { url: "", grupos: [], total: 0, msg: "" };
   function passa(li) {  // filtro de publicidade/custo; títulos indisponíveis (verificador) nunca aparecem
     if (li.disponivel === false) { return false; }
     if (!li.link) { return true; }  // filmes livres: grátis e sem anúncios
@@ -57,9 +79,34 @@ h1 span { color: #e5b53a; font-weight: normal; letter-spacing: 2px; font-size: 2
     return true;
   }
   var lista = document.getElementById("lista"), det = document.getElementById("det"), player = document.getElementById("player"), video = document.getElementById("video");
+  var aovivo = document.getElementById("aovivo"), osd = document.getElementById("osd"), cfg = document.getElementById("cfg"), cfgurl = document.getElementById("cfgurl");
   function el(tag, cls, texto) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (texto) { e.appendChild(document.createTextNode(texto)); } return e; }
-  function erro(t) { var e = document.getElementById("erro"); e.innerHTML = ""; e.appendChild(document.createTextNode(t)); e.style.display = "block"; setTimeout(function () { e.style.display = "none"; }, 6000); }
+  function erro(t) { var e = document.getElementById("erro"); e.innerHTML = ""; e.appendChild(document.createTextNode(t)); e.style.display = "block"; setTimeout(function () { e.style.display = "none"; }, 7000); }
   function seguro(u) { return typeof u === "string" && u.indexOf("https://") === 0; }
+  function web(u) { return typeof u === "string" && /^https?:\/\/[^\s]+$/.test(u); }
+  function paginaSegura() { return window.location.protocol === "https:"; }
+  function lerArmaz(k) { try { return window.localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+  function gravarArmaz(k, v) { try { if (v) { window.localStorage.setItem(k, v); } else { window.localStorage.removeItem(k); } return true; } catch (e) { return false; } }
+  function mostrarOsd(t, c, ms) {
+    osd.innerHTML = ""; osd.appendChild(el("div", "", t)); if (c) { osd.appendChild(el("div", "c", c)); }
+    osd.style.display = "block"; clearTimeout(mostrarOsd.tm); if (ms) { mostrarOsd.tm = setTimeout(function () { osd.style.display = "none"; }, ms); }
+  }
+
+  /* ---------- grade ---------- */
+  function cartao(cls, capaTxt, titulo, meta, item) {
+    var c = el("div", "card" + (cls ? " " + cls : "")), capa = el("div", "capa", capaTxt || "");
+    c.appendChild(capa); c.appendChild(el("div", "t", titulo)); c.appendChild(el("div", "m", meta)); c.item = item; return c;
+  }
+  function addLinha(titulo, nota, arr) {
+    if (!arr.length) { return; }
+    var box = el("div", "secao"), linha = el("div", "linha"), i;
+    box.appendChild(el("h2", "", titulo)); if (nota) { box.appendChild(el("div", "nota", nota)); }
+    for (i = 0; i < arr.length; i++) {
+      arr[i].l = linhas.length; arr[i].c = i; cards.push(arr[i]); linha.appendChild(arr[i]);
+      (function (cc) { cc.onclick = function () { fl = cc.l; fc = cc.c; marcar(); abrir(); }; })(arr[i]);
+    }
+    box.appendChild(linha); lista.appendChild(box); linhas.push(arr);
+  }
   function montar() {
     var s, i, sec, li;
     lista.innerHTML = ""; linhas = []; cards = [];
@@ -67,30 +114,36 @@ h1 span { color: #e5b53a; font-weight: normal; letter-spacing: 2px; font-size: 2
     for (i = 0; i < FILTROS.length; i++) {
       var cf = el("div", "card filtro cor" + i + (FILTROS[i][0] === filtro ? " ativo" : ""), FILTROS[i][1]);
       cf.item = { filtro: FILTROS[i][0], titulo: "Filtro: " + FILTROS[i][1], sinopse: "Mostra os atalhos conforme custo e anúncios informados. Filmes livres são grátis e sem anúncios." };
-      (function (cc, l, c) { cc.onclick = function () { fl = l; fc = c; abrir(); }; })(cf, 0, i);
-      lf.appendChild(cf); af.push(cf);
+      cf.l = 0; cf.c = i; (function (cc) { cc.onclick = function () { fl = 0; fc = cc.c; abrir(); }; })(cf);
+      lf.appendChild(cf); af.push(cf); cards.push(cf);
     }
     bf.appendChild(lf); lista.appendChild(bf); linhas.push(af);
     for (s = 0; s < dados.secoes.length; s++) {
-      sec = dados.secoes[s];
-      var box = el("div", "secao"); box.appendChild(el("h2", "", sec.titulo));
-      if (sec.nota) { box.appendChild(el("div", "nota", sec.nota)); }
-      var linha = el("div", "linha"); var arr = [];
+      sec = dados.secoes[s]; var arr = [];
       for (i = 0; i < sec.itens.length; i++) {
         li = sec.itens[i];
         if (!passa(li)) { continue; }
-        var c = el("div", "card" + (li.link ? " atalho" : ""));
-        var capa = el("div", "capa", li.link ? "abrir site ↗" : "");
-        if (seguro(li.capa)) { capa.setAttribute("data-capa", li.capa); }
-        c.appendChild(capa);
+        var meta = li.link ? (li.custo + " · " + li.anuncios + (li.acesso ? " · " + li.acesso : "")) : (li.ano + " · " + li.duracao + " · " + li.classificacao);
+        var c = cartao(li.youtube ? "atalho" : (li.link ? "atalho" : ""), li.youtube ? "● ao vivo" : (li.link ? "abrir site ↗" : ""), li.titulo, meta, li);
+        if (seguro(li.capa)) { c.firstChild.setAttribute("data-capa", li.capa); }
         if (li.licenca) { c.appendChild(el("div", "lic", li.licenca)); }
-        c.appendChild(el("div", "t", li.titulo));
-        c.appendChild(el("div", "m", li.link ? (li.custo + " · " + li.anuncios + (li.acesso ? " · " + li.acesso : "")) : (li.ano + " · " + li.duracao + " · " + li.classificacao)));
-        c.item = li; c.l = linhas.length; c.c = arr.length; cards.push(c);
-        (function (cc) { cc.onclick = function () { fl = cc.l; fc = cc.c; marcar(); abrir(); }; })(c);
-        linha.appendChild(c); arr.push(c);
+        arr.push(c);
       }
-      if (arr.length) { box.appendChild(linha); lista.appendChild(box); linhas.push(arr); }
+      addLinha(sec.titulo, sec.nota, arr);
+    }
+    // Minha lista IPTV: configurar + canais da lista (agrupados por categoria)
+    var cfgCard = cartao("iptv", "⚙ configurar", minha.url ? "Trocar ou apagar lista" : "Adicionar minha lista",
+      minha.url ? (minha.total + " canais carregados") : "Lista .m3u de um serviço seu", { cfg: true, titulo: "Minha lista IPTV",
+      sinopse: minha.msg || "Coloque o endereço de uma lista .m3u que você tem direito de usar. Fica guardado só nesta TV." });
+    addLinha("Minha lista IPTV", minha.url ? "Cima/baixo durante o canal troca de canal. Amarela: próxima fonte do mesmo canal." : "", [cfgCard]);
+    for (i = 0; i < minha.grupos.length; i++) {
+      var g = minha.grupos[i], ga = [];
+      for (var j = 0; j < g.canais.length; j++) {
+        var ch = g.canais[j], cc2 = cartao("iptv", ch.logo ? "" : "▶", ch.nome, ch.urls.length + (ch.urls.length > 1 ? " fontes" : " fonte") + (ch.soHttp ? " · http" : ""), { canal: ch, titulo: ch.nome, grupo: i, idx: j });
+        if (ch.logo) { cc2.firstChild.setAttribute("data-capa", ch.logo); }
+        ga.push(cc2);
+      }
+      addLinha("Minha lista — " + g.nome, "", ga);
     }
     if (fl >= linhas.length) { fl = 0; } fc = Math.min(fc, linhas[fl].length - 1);
     marcar();
@@ -107,23 +160,191 @@ h1 span { color: #e5b53a; font-weight: normal; letter-spacing: 2px; font-size: 2
     carregarCapas(fl);
     det.innerHTML = "";
     det.appendChild(el("b", "", it.titulo));
-    det.appendChild(el("div", "", it.sinopse || ("Atalho para o site oficial: " + it.link)));
-    det.appendChild(el("div", "c", it.filtro ? "OK aplica o filtro" : it.link ? "OK abre o site oficial (o login, a reprodução, os anúncios e a programação são do serviço)." :
+    var txt = it.sinopse || (it.canal ? ("Canal da sua lista · " + it.canal.urls.length + " fonte(s)") : it.youtube ? "Ao vivo pelo canal oficial da emissora no YouTube; reserva: " + it.link : ("Atalho para o site oficial: " + it.link));
+    det.appendChild(el("div", "", txt));
+    det.appendChild(el("div", "c", it.filtro ? "OK aplica o filtro" : it.cfg ? "OK abre a configuração" : it.canal ? "OK assiste" :
+      it.youtube ? "OK assiste ao vivo · Amarela troca para o site oficial" : it.link ? "OK abre o site oficial (o login, a reprodução, os anúncios e a programação são do serviço)." :
       ("OK assiste · " + it.formato + " · " + it.licenca + " · " + it.atribuicao + (it.verificado ? " · disponibilidade conferida em " + it.verificado : ""))));
   }
   function abrir() {
     var it = linhas[fl][fc].item;
-    if (it.filtro) { filtro = it.filtro; fc = linhas[0].length ? fc : 0; montar(); return; }
+    if (it.filtro) { filtro = it.filtro; montar(); return; }
+    if (it.cfg) { return abrirCfg(); }
+    if (it.canal) { return tocarCanal(it.grupo, it.idx, 0); }
+    if (it.youtube) { return abrirAoVivo(it, 0); }
     if (it.link) { if (seguro(it.link)) { window.location.href = it.link; } return; }
     if (!seguro(it.video)) { return erro("Endereço de vídeo inválido."); }
-    player.style.display = "block"; video.src = it.video;
+    modo = "filme"; player.style.display = "block"; video.src = it.video;
+    video.onplaying = null;
     video.onerror = function () { erro("Este vídeo não abriu neste aparelho (formato ou rede)."); fechar(); };
     try { var p = video.play(); if (p && p.then) { p.then(null, function () {}); } } catch (e) {}
   }
-  function fechar() { try { video.pause(); } catch (e) {} video.removeAttribute("src"); try { video.load(); } catch (e2) {} player.style.display = "none"; marcar(); }
+  function fechar() {
+    clearTimeout(tocarCanal.tm); video.onerror = null; video.onplaying = null;
+    try { video.pause(); } catch (e) {} video.removeAttribute("src"); try { video.load(); } catch (e2) {}
+    player.style.display = "none"; osd.style.display = "none"; modo = "grade"; marcar();
+  }
+
+  /* ---------- TV ao vivo oficial: YouTube oficial -> site oficial ---------- */
+  var av = { it: null, fonte: 0, tm: null, tocando: false, linha: -1 };
+  function abrirAoVivo(it, fonte) {
+    clearTimeout(av.tm); av.it = it; av.fonte = fonte; av.tocando = false; av.linha = fl; modo = "aovivo";
+    aovivo.innerHTML = ""; aovivo.style.display = "block";
+    if (fonte === 0 && /^UC[A-Za-z0-9_-]{22}$/.test(it.youtube || "")) {
+      var f = document.createElement("iframe");
+      f.setAttribute("allow", "autoplay; encrypted-media; fullscreen"); f.setAttribute("allowfullscreen", "allowfullscreen");
+      f.src = "https://www.youtube-nocookie.com/embed/live_stream?channel=" + it.youtube + "&autoplay=1&enablejsapi=1&rel=0";
+      f.onload = function () { escutar(f, 0); };
+      aovivo.appendChild(f);
+      mostrarOsd(it.titulo + " — ao vivo (canal oficial no YouTube)", "Amarela: abrir o site oficial · Cima/baixo: outro canal · Voltar: sair", 8000);
+      av.tm = setTimeout(function () { if (!av.tocando) { proximaFonteAoVivo("o canal não começou a tocar em 25 s (pode não estar ao vivo agora)"); } }, 25000);
+    } else { proximaFonteAoVivo(""); }
+  }
+  function escutar(f, n) {  // protocolo de mensagens do player incorporado do YouTube (sem carregar scripts de terceiros)
+    if (modo !== "aovivo" || av.tocando || n > 20 || !f.contentWindow) { return; }
+    try { f.contentWindow.postMessage('{"event":"listening","id":1,"channel":"widget"}', "*"); } catch (e) {}
+    setTimeout(function () { escutar(f, n + 1); }, 1000);
+  }
+  function aoMensagem(ev) {
+    if (modo !== "aovivo" || !ev || typeof ev.data !== "string") { return; }
+    if (!/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(ev.origin || "")) { return; }
+    var d; try { d = JSON.parse(ev.data); } catch (e) { return; }
+    if (d.event === "onError") { proximaFonteAoVivo("o YouTube recusou esta transmissão (código " + d.info + ")"); }
+    else if ((d.event === "infoDelivery" || d.event === "initialDelivery") && d.info && d.info.playerState === 1) { av.tocando = true; clearTimeout(av.tm); }
+  }
+  if (window.addEventListener) { window.addEventListener("message", aoMensagem, false); }
+  function proximaFonteAoVivo(motivo) {
+    clearTimeout(av.tm);
+    if (modo !== "aovivo") { return; }
+    var it = av.it; av.fonte = 1; aovivo.innerHTML = "";
+    if (!seguro(it.link)) { fecharAoVivo(); return erro("Este canal não abriu e não tem site de reserva."); }
+    mostrarOsd((motivo ? "Não abriu: " + motivo + ". " : "") + "Abrindo o site oficial de " + it.titulo + " em 5 s…", "Voltar cancela.", 0);
+    av.tm = setTimeout(function () { if (modo === "aovivo") { window.location.href = it.link; } }, 5000);
+  }
+  function fecharAoVivo() { clearTimeout(av.tm); aovivo.innerHTML = ""; aovivo.style.display = "none"; osd.style.display = "none"; modo = "grade"; marcar(); }
+  function zapAoVivo(d) {
+    var arr = linhas[av.linha], n = fc + d; if (!arr) { return; }
+    while (n >= 0 && n < arr.length && !arr[n].item.youtube) { n += d; }
+    if (n < 0 || n >= arr.length) { return; }
+    fc = n; abrirAoVivo(arr[n].item, 0);
+  }
+
+  /* ---------- Minha lista IPTV (M3U do usuário, guardada só nesta TV) ---------- */
+  function lerM3U(texto) {
+    if (!/^\s*#EXTM3U/.test(texto)) { throw new Error("não é uma lista M3U"); }
+    var ls = texto.split(/\r?\n/), i, info = null, mapa = {}, grupos = {}, ordem = [], total = 0;
+    function attr(s, n) { var m = new RegExp(n + '="([^"]*)"', "i").exec(s); return m ? m[1] : ""; }
+    for (i = 0; i < ls.length && total < MAX_CANAIS; i++) {
+      var l = ls[i].replace(/^\s+|\s+$/g, "");
+      if (!l) { continue; }
+      if (l.indexOf("#EXTINF") === 0) {
+        var aspas = l.lastIndexOf('"'), virg = l.indexOf(",", aspas < 0 ? 0 : aspas);
+        info = { nome: (virg >= 0 ? l.substring(virg + 1) : "").replace(/[<>\x00-\x1f]/g, "").substring(0, 80) || "Canal",
+                 id: attr(l, "tvg-id"), logo: attr(l, "tvg-logo"), grupo: (attr(l, "group-title") || "Outros").replace(/[<>\x00-\x1f]/g, "").substring(0, 40) };
+        continue;
+      }
+      if (l.charAt(0) === "#") { continue; }
+      if (!web(l)) { info = null; continue; }  // só http(s): nada de file:, javascript:, data:
+      var inf = info || { nome: "Canal", id: "", logo: "", grupo: "Outros" }; info = null;
+      var chave = (inf.id || inf.nome).toLowerCase();
+      var ch = mapa[chave];
+      if (!ch) {
+        if (!grupos[inf.grupo]) { if (ordem.length >= MAX_GRUPOS) { inf.grupo = ordem[ordem.length - 1]; } else { grupos[inf.grupo] = { nome: inf.grupo, canais: [] }; ordem.push(inf.grupo); } }
+        if (grupos[inf.grupo].canais.length >= POR_LINHA) { continue; }
+        ch = mapa[chave] = { nome: inf.nome, logo: seguro(inf.logo) ? inf.logo : "", urls: [], soHttp: true };
+        grupos[inf.grupo].canais.push(ch); total++;
+      }
+      if (ch.urls.length < 6 && ch.urls.join(" ").indexOf(l) < 0) { ch.urls.push(l); if (l.indexOf("https://") === 0) { ch.soHttp = false; } }
+    }
+    var out = []; for (i = 0; i < ordem.length; i++) { out.push(grupos[ordem[i]]); }
+    return { grupos: out, total: total };
+  }
+  function carregarMinha(depois) {
+    minha.url = lerArmaz(CHAVE_IPTV); minha.grupos = []; minha.total = 0; minha.msg = "";
+    if (!minha.url) { if (depois) { depois(); } return; }
+    if (paginaSegura() && minha.url.indexOf("http://") === 0) {
+      minha.msg = "Esta lista usa http:// e o navegador não deixa uma página segura (https) lê-la. Use o HYDRA no PC para ela.";
+      if (depois) { depois(); } return;
+    }
+    var x = new XMLHttpRequest(), fim = false;
+    function pronto(msg) { if (fim) { return; } fim = true; if (msg) { minha.msg = msg; } if (depois) { depois(); } }
+    try { x.open("GET", minha.url, true); } catch (e) { return pronto("Endereço inválido."); }
+    x.timeout = 20000; x.ontimeout = function () { pronto("A lista demorou mais de 20 s para responder."); };
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) { return; }
+      if (x.status === 0) { return pronto("Não consegui ler a lista: o serviço não permite que outro site a leia (CORS) ou a rede falhou. Pelo HYDRA no PC ela pode funcionar."); }
+      if (x.status < 200 || x.status >= 300) { return pronto("O serviço respondeu HTTP " + x.status + "."); }
+      try { var r = lerM3U(x.responseText.substring(0, 5 * 1024 * 1024)); minha.grupos = r.grupos; minha.total = r.total;
+        pronto(r.total + " canais carregados" + (r.total >= MAX_CANAIS ? " (limite de " + MAX_CANAIS + ")" : "") + ". Canais repetidos viram fontes de reserva do mesmo canal."); }
+      catch (e2) { pronto("O endereço não devolveu uma lista M3U."); }
+    };
+    try { x.send(null); } catch (e3) { pronto("Não consegui ler a lista."); }
+  }
+  var tc = { g: 0, i: 0, f: 0 };
+  function tocarCanal(g, i, f) {
+    clearTimeout(tocarCanal.tm);
+    var grupo = minha.grupos[g]; if (!grupo) { return; }
+    var ch = grupo.canais[i]; tc = { g: g, i: i, f: f };
+    while (f < ch.urls.length && paginaSegura() && ch.urls[f].indexOf("http://") === 0) { f++; }  // bloqueado pelo navegador em página https
+    if (f >= ch.urls.length) {
+      fechar(); return erro(ch.nome + ": nenhuma fonte abriu" + (ch.soHttp && paginaSegura() ? " (as fontes são http://; use o HYDRA no PC)" : "") + ".");
+    }
+    tc.f = f; modo = "iptv"; player.style.display = "block";
+    mostrarOsd(ch.nome + " · fonte " + (f + 1) + " de " + ch.urls.length, "Cima/baixo: outro canal · Amarela: próxima fonte · Voltar: sair", 6000);
+    function proxima() { if (modo === "iptv" && tc.g === g && tc.i === i && tc.f === f) { tocarCanal(g, i, f + 1); } }
+    video.onerror = proxima;
+    video.onplaying = function () { clearTimeout(tocarCanal.tm); };
+    tocarCanal.tm = setTimeout(proxima, 15000);
+    video.src = ch.urls[f];
+    try { var p = video.play(); if (p && p.then) { p.then(null, function () {}); } } catch (e) {}
+  }
+  function zapCanal(d) {
+    var g = minha.grupos[tc.g], n = tc.i + d; if (!g || n < 0 || n >= g.canais.length) { return; }
+    fc = n; tocarCanal(tc.g, n, 0);
+  }
+  /* configuração */
+  var cfgFoco = 0, cfgEls = [cfgurl, document.getElementById("cfgsalvar"), document.getElementById("cfgapagar"), document.getElementById("cfgvoltar")];
+  function cfgMsg(t) { var m = document.getElementById("cfgmsg"); m.innerHTML = ""; m.appendChild(document.createTextNode(t || "")); }
+  function cfgMarcar() { for (var k = 0; k < cfgEls.length; k++) { cfgEls[k].className = cfgEls[k].className.replace(" foco", "").replace("foco", "") + (k === cfgFoco ? " foco" : ""); } if (cfgFoco === 0) { try { cfgurl.focus(); } catch (e) {} } else { try { cfgurl.blur(); } catch (e2) {} } }
+  function abrirCfg() { modo = "cfg"; cfg.style.display = "block"; cfgurl.value = minha.url; cfgFoco = 0; cfgMsg(minha.msg); cfgMarcar(); }
+  function fecharCfg() { try { cfgurl.blur(); } catch (e) {} cfg.style.display = "none"; modo = "grade"; montar(); }
+  function cfgAcao(k) {
+    if (k === 1) {
+      var u = cfgurl.value.replace(/^\s+|\s+$/g, "");
+      if (!web(u)) { return cfgMsg("Digite um endereço que comece com https:// (ou http://)."); }
+      if (!gravarArmaz(CHAVE_IPTV, u)) { return cfgMsg("Esta TV não deixou guardar o endereço (armazenamento bloqueado)."); }
+      cfgMsg("Carregando…"); carregarMinha(function () { cfgMsg(minha.msg); if (minha.total) { setTimeout(fecharCfg, 1500); } });
+    } else if (k === 2) { gravarArmaz(CHAVE_IPTV, ""); cfgurl.value = ""; carregarMinha(null); cfgMsg("Lista apagada desta TV."); }
+    else if (k === 3) { fecharCfg(); }
+  }
+  for (var bi = 1; bi < cfgEls.length; bi++) { (function (n) { cfgEls[n].onclick = function () { cfgFoco = n; cfgMarcar(); cfgAcao(n); }; })(bi); }
+
+  /* ---------- teclas ---------- */
   document.onkeydown = function (ev) {
     ev = ev || window.event; var k = ev.keyCode, voltar = (k === 8 || k === 27 || k === 461 || k === 10009 || k === 166);
-    if (player.style.display === "block") {
+    if (modo === "cfg") {
+      if (cfgFoco === 0) {  // no campo de texto: Backspace apaga letra; Esc/Voltar da TV saem
+        if (k === 27 || k === 461 || k === 10009) { fecharCfg(); return false; }
+        if (k === 40 || k === 13) { cfgFoco = 1; cfgMarcar(); return false; }
+        return true;
+      }
+      if (voltar) { fecharCfg(); } else if (k === 38) { cfgFoco = 0; cfgMarcar(); }
+      else if (k === 37 && cfgFoco > 1) { cfgFoco--; cfgMarcar(); } else if (k === 39 && cfgFoco < 3) { cfgFoco++; cfgMarcar(); }
+      else if (k === 13) { cfgAcao(cfgFoco); } else { return true; }
+      return false;
+    }
+    if (modo === "aovivo") {
+      if (voltar || k === 413) { fecharAoVivo(); } else if (k === 405) { proximaFonteAoVivo(""); }
+      else if (k === 38) { zapAoVivo(-1); } else if (k === 40) { zapAoVivo(1); } else { return true; }
+      return false;
+    }
+    if (modo === "iptv") {
+      if (voltar || k === 413) { fechar(); } else if (k === 405) { tocarCanal(tc.g, tc.i, tc.f + 1); }
+      else if (k === 38) { zapCanal(-1); } else if (k === 40) { zapCanal(1); }
+      else if (k === 13 || k === 415 || k === 19) { if (video.paused) { video.play(); } else { video.pause(); } } else { return true; }
+      return false;
+    }
+    if (modo === "filme") {
       if (voltar || k === 413) { fechar(); } else if (k === 13 || k === 415 || k === 19) { if (video.paused) { video.play(); } else { video.pause(); } }
       else if (k === 37 || k === 412) { video.currentTime = Math.max(0, video.currentTime - 10); } else if (k === 39 || k === 417) { video.currentTime += 10; } else { return true; }
       return false;
@@ -140,10 +361,13 @@ h1 span { color: #e5b53a; font-weight: normal; letter-spacing: 2px; font-size: 2
   x.open("GET", "catalogo.json", true);
   x.onreadystatechange = function () {
     if (x.readyState !== 4) { return; }
-    try { dados = JSON.parse(x.responseText); montar(); } catch (e) { erro("Não foi possível ler o catálogo."); }
+    try { dados = JSON.parse(x.responseText); } catch (e) { return erro("Não foi possível ler o catálogo."); }
+    montar(); carregarMinha(function () { if (minha.url) { montar(); } });
   };
   x.send(null);
-  window.HYDRA_WEB = { estado: function () { return { linhas: linhas.length, itens: cards.length, foco: [fl, fc], tocando: player.style.display === "block", tempo: video.currentTime }; } };
+  window.HYDRA_WEB = { estado: function () { return { linhas: linhas.length, itens: cards.length, foco: [fl, fc], modo: modo, tocando: player.style.display === "block", tempo: video.currentTime,
+    aovivo: av.it ? { titulo: av.it.titulo, fonte: av.fonte, tocando: av.tocando } : null, iptv: { total: minha.total, msg: minha.msg, canal: tc } }; },
+    lerM3U: lerM3U };
 })();
 </script>
 </body>

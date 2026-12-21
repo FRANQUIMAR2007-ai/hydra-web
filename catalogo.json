@@ -1,8 +1,113 @@
 {
- "versao": 2,
- "atualizado": "2026-12-20",
+ "versao": 3,
+ "atualizado": "2026-12-21",
  "aviso": "Catálogo público do HYDRA Web: só obras com licença aberta (CC BY) ou marcadas como domínio público nos metadados do Internet Archive (e, para clássicos, lançados antes de 1930 — domínio público no Brasil e nos EUA), e atalhos para sites oficiais. Disponibilidade conferida por scripts/verificar-catalogo.py. Sem dados da família, sem credenciais, sem endereço do PC.",
  "secoes": [
+  {
+   "titulo": "TV ao vivo — canais oficiais",
+   "nota": "Toca a transmissão ao vivo do canal oficial da emissora no YouTube. Se não abrir ou o canal não estiver ao vivo, abre o site oficial (reserva). Amarela: próxima fonte.",
+   "itens": [
+    {
+     "id": "tvbrasil",
+     "titulo": "TV Brasil (EBC)",
+     "link": "https://tvbrasil.ebc.com.br/",
+     "custo": "Grátis",
+     "anuncios": "Não verificado",
+     "disponivel": true,
+     "verificado": "2026-12-21",
+     "youtube": "UCSv9d0kQegylHWpP83jWSQg",
+     "youtube_confirmado": "Wikidata (P2397) + canal 'TV Brasil' associado ao YouTube oficial da EBC"
+    },
+    {
+     "id": "tvcamara",
+     "titulo": "TV Câmara",
+     "link": "https://www.camara.leg.br/tv",
+     "custo": "Grátis",
+     "anuncios": "Não verificado",
+     "disponivel": true,
+     "verificado": "2026-12-21",
+     "youtube": "UC-ZkSRh-7UEuwXJQ9UMCFJA",
+     "youtube_confirmado": "link no site oficial camara.leg.br/tv"
+    },
+    {
+     "id": "tvsenado",
+     "titulo": "TV Senado",
+     "link": "https://www12.senado.leg.br/tv",
+     "custo": "Grátis",
+     "anuncios": "Não verificado",
+     "disponivel": true,
+     "verificado": "2026-12-21",
+     "youtube": "UCLgti7NuK0RuW9wty-fxPjQ",
+     "youtube_confirmado": "link no site oficial senado.leg.br/tv"
+    },
+    {
+     "id": "cultura",
+     "titulo": "TV Cultura",
+     "link": "https://cultura.uol.com.br/aovivo/",
+     "custo": "Grátis",
+     "anuncios": "Não verificado",
+     "disponivel": true,
+     "verificado": "2026-12-21",
+     "youtube": "UCjOJvvYe6tyEHY21OD33h8A",
+     "youtube_confirmado": "link no site oficial cultura.uol.com.br + Wikidata"
+    },
+    {
+     "id": "dw",
+     "titulo": "DW News (inglês)",
+     "link": "https://www.dw.com/pt-br/",
+     "custo": "Grátis",
+     "anuncios": "Não verificado",
+     "disponivel": true,
+     "verificado": "2026-12-21",
+     "youtube": "UCknLrEdhRCp1aegoMqRaCZg",
+     "youtube_confirmado": "Wikidata (P2397) do DW News"
+    },
+    {
+     "id": "nasa",
+     "titulo": "NASA",
+     "link": "https://plus.nasa.gov/",
+     "custo": "Grátis",
+     "anuncios": "Não verificado",
+     "disponivel": true,
+     "verificado": "2026-12-21",
+     "youtube": "UCLA_DiR1FfKNvjuUpBHmylQ",
+     "youtube_confirmado": "link no site oficial nasa.gov + Wikidata"
+    },
+    {
+     "id": "france24",
+     "titulo": "France 24 (inglês)",
+     "link": "https://www.france24.com/en/live",
+     "custo": "Grátis",
+     "anuncios": "Não verificado",
+     "disponivel": true,
+     "verificado": "2026-12-21",
+     "youtube": "UCQfwfsi5VrQ8yKZ-UWmAEFg",
+     "youtube_confirmado": "Wikidata (P2397) da France 24"
+    },
+    {
+     "id": "aljazeera",
+     "titulo": "Al Jazeera English",
+     "link": "https://www.aljazeera.com/live",
+     "custo": "Grátis",
+     "anuncios": "Não verificado",
+     "disponivel": true,
+     "verificado": "2026-12-21",
+     "youtube": "UCNye-wNBqNL5ZzHSJj3l8Bg",
+     "youtube_confirmado": "Wikidata (P2397) da Al Jazeera English"
+    },
+    {
+     "id": "euronews",
+     "titulo": "Euronews (inglês)",
+     "link": "https://www.euronews.com/live",
+     "custo": "Grátis",
+     "anuncios": "Não verificado",
+     "disponivel": true,
+     "verificado": "2026-12-21",
+     "youtube": "UCSrZ3UV4jOidv8ppoVuvW9Q",
+     "youtube_confirmado": "Wikidata (P2397) da Euronews"
+    }
+   ]
+  },
   {
    "titulo": "Filmes livres (licença aberta)",
    "itens": [
@@ -20,7 +125,7 @@
      "atribuicao": "© Blender Foundation | peach.blender.org",
      "origem": "https://archive.org/details/BigBuckBunny_124",
      "disponivel": true,
-     "verificado": "2026-12-20",
+     "verificado": "2026-12-21",
      "licenca_url": "http://creativecommons.org/licenses/by/3.0/",
      "mb": 59.0
     },
@@ -38,7 +143,7 @@
      "atribuicao": "© Blender Foundation | durian.blender.org",
      "origem": "https://archive.org/details/Sintel",
      "disponivel": true,
-     "verificado": "2026-12-20",
+     "verificado": "2026-12-21",
      "licenca_url": "http://creativecommons.org/licenses/by/3.0/",
      "mb": 73.8
     },
@@ -56,7 +161,7 @@
      "atribuicao": "© Blender Foundation | mango.blender.org",
      "origem": "https://mango.blender.org/",
      "disponivel": true,
-     "verificado": "2026-12-20"
+     "verificado": "2026-12-21"
     },
     {
      "id": "elephants",
@@ -72,7 +177,7 @@
      "origem": "https://archive.org/details/ElephantsDream",
      "formato": "H.264 Baseline 640x360 + AAC estéreo (MP4)",
      "disponivel": true,
-     "verificado": "2026-12-20",
+     "verificado": "2026-12-21",
      "licenca_url": "http://creativecommons.org/licenses/by/3.0/us/",
      "mb": 64.7
     },
@@ -90,7 +195,7 @@
      "origem": "https://archive.org/details/CosmosLaundromatFirstCycle",
      "formato": "H.264 High 1920x804 + AAC estéreo (MP4) — exige aparelho com 1080p",
      "disponivel": true,
-     "verificado": "2026-12-20",
+     "verificado": "2026-12-21",
      "licenca_url": "http://creativecommons.org/licenses/by/4.0/",
      "mb": 209.9
     }
@@ -114,7 +219,7 @@
      "origem": "https://archive.org/details/le-voyage-dans-la-lune-1902-georges-melies",
      "formato": "H.264 Baseline 720x480 + AAC estéreo (MP4)",
      "disponivel": true,
-     "verificado": "2026-12-20",
+     "verificado": "2026-12-21",
      "licenca_url": "http://creativecommons.org/publicdomain/mark/1.0/",
      "mb": 559.2
     },
@@ -132,7 +237,7 @@
      "origem": "https://archive.org/details/TheGreatTrainRobbery1903_201307",
      "formato": "H.264 Baseline 320x240 + AAC estéreo (MP4)",
      "disponivel": true,
-     "verificado": "2026-12-20",
+     "verificado": "2026-12-21",
      "licenca_url": "http://creativecommons.org/publicdomain/mark/1.0/",
      "mb": 24.3
     },
@@ -150,7 +255,7 @@
      "atribuicao": "Charles Chaplin / Mutual Film",
      "origem": "https://archive.org/details/CC_1916_07_10_TheVagabond",
      "disponivel": true,
-     "verificado": "2026-12-20",
+     "verificado": "2026-12-21",
      "licenca_url": "http://creativecommons.org/licenses/publicdomain/",
      "mb": 143.1
     },
@@ -168,7 +273,7 @@
      "atribuicao": "Charles Chaplin / Mutual Film",
      "origem": "https://archive.org/details/CC_1916_10_02_ThePawnshop",
      "disponivel": true,
-     "verificado": "2026-12-20",
+     "verificado": "2026-12-21",
      "licenca_url": "http://creativecommons.org/licenses/publicdomain/",
      "mb": 84.6
     },
@@ -186,7 +291,7 @@
      "atribuicao": "Robert Wiene / Decla-Bioscop",
      "origem": "https://archive.org/details/DasKabinettdesDoktorCaligariTheCabinetofDrCaligari",
      "disponivel": true,
-     "verificado": "2026-12-20",
+     "verificado": "2026-12-21",
      "licenca_url": "http://creativecommons.org/licenses/publicdomain/",
      "mb": 211.9
     },
@@ -204,7 +309,7 @@
      "origem": "https://archive.org/details/sherlockjr1924_201909",
      "formato": "H.264 Main 960x720 + AAC estéreo (MP4)",
      "disponivel": true,
-     "verificado": "2026-12-20",
+     "verificado": "2026-12-21",
      "licenca_url": "http://creativecommons.org/publicdomain/mark/1.0/",
      "mb": 337.9
     },
@@ -222,7 +327,7 @@
      "atribuicao": "Rupert Julian / Universal",
      "origem": "https://archive.org/details/ThePhantomoftheOpera",
      "disponivel": true,
-     "verificado": "2026-12-20",
+     "verificado": "2026-12-21",
      "licenca_url": "http://creativecommons.org/licenses/publicdomain/",
      "mb": 442.1
     },
@@ -240,7 +345,7 @@
      "atribuicao": "Harry O. Hoyt / First National",
      "origem": "https://archive.org/details/lost_world",
      "disponivel": true,
-     "verificado": "2026-12-20",
+     "verificado": "2026-12-21",
      "licenca_url": "http://creativecommons.org/licenses/publicdomain/",
      "mb": 283.1
     },
@@ -258,61 +363,16 @@
      "origem": "https://archive.org/details/TheGeneral",
      "formato": "H.264 Baseline 320x240 + AAC estéreo (MP4)",
      "disponivel": true,
-     "verificado": "2026-12-20",
+     "verificado": "2026-12-21",
      "licenca_url": "http://creativecommons.org/licenses/publicdomain/",
      "mb": 279.5
     }
    ]
   },
   {
-   "titulo": "Brasil — TV ao vivo e streaming (sites oficiais, atalhos)",
+   "titulo": "Sites e serviços oficiais (atalhos)",
    "nota": "Atalhos: abrem o site oficial; a reprodução, o login e os anúncios são do próprio serviço. Não são aplicativos integrados.",
    "itens": [
-    {
-     "id": "tvbrasil",
-     "titulo": "TV Brasil (EBC)",
-     "link": "https://tvbrasil.ebc.com.br/",
-     "custo": "Grátis",
-     "anuncios": "Não verificado",
-     "disponivel": true,
-     "verificado": "2026-12-20"
-    },
-    {
-     "id": "tvcamara",
-     "titulo": "TV Câmara",
-     "link": "https://www.camara.leg.br/tv",
-     "custo": "Grátis",
-     "anuncios": "Não verificado",
-     "disponivel": true,
-     "verificado": "2026-12-20"
-    },
-    {
-     "id": "tvsenado",
-     "titulo": "TV Senado",
-     "link": "https://www12.senado.leg.br/tv",
-     "custo": "Grátis",
-     "anuncios": "Não verificado",
-     "disponivel": true,
-     "verificado": "2026-12-20"
-    },
-    {
-     "id": "cultura",
-     "titulo": "TV Cultura",
-     "link": "https://cultura.uol.com.br/aovivo/",
-     "custo": "Grátis",
-     "anuncios": "Não verificado",
-     "disponivel": true,
-     "verificado": "2026-12-20"
-    },
-    {
-     "id": "dw",
-     "titulo": "DW Brasil",
-     "link": "https://www.dw.com/pt-br/",
-     "custo": "Grátis",
-     "anuncios": "Não verificado",
-     "disponivel": true,
-     "verificado": "2026-12-20"
-    },
     {
      "id": "pluto",
      "titulo": "Pluto TV",
@@ -320,7 +380,7 @@
      "custo": "Grátis",
      "anuncios": "Com anúncios (FAST)",
      "disponivel": true,
-     "verificado": "2026-12-20"
+     "verificado": "2026-12-21"
     },
     {
      "id": "youtube",
@@ -329,7 +389,7 @@
      "custo": "Grátis",
      "anuncios": "Com anúncios (sem anúncios só no Premium)",
      "disponivel": true,
-     "verificado": "2026-12-20"
+     "verificado": "2026-12-21"
     },
     {
      "id": "netflix",
@@ -339,7 +399,7 @@
      "anuncios": "Depende do plano",
      "acesso": "Exige login",
      "disponivel": true,
-     "verificado": "2026-12-20"
+     "verificado": "2026-12-21"
     },
     {
      "id": "crunchyroll",
@@ -349,22 +409,7 @@
      "anuncios": "Depende do plano",
      "acesso": "Exige login",
      "disponivel": true,
-     "verificado": "2026-12-20"
-    }
-   ]
-  },
-  {
-   "titulo": "Internacional — sites oficiais ao vivo (atalhos)",
-   "nota": "Abre o site da própria emissora. Idioma, anúncios e disponibilidade no Brasil são definidos por ela.",
-   "itens": [
-    {
-     "id": "nasa",
-     "titulo": "NASA+",
-     "link": "https://plus.nasa.gov/",
-     "custo": "Grátis",
-     "anuncios": "Não verificado",
-     "disponivel": true,
-     "verificado": "2026-12-20"
+     "verificado": "2026-12-21"
     },
     {
      "id": "nhk",
@@ -373,34 +418,7 @@
      "custo": "Grátis",
      "anuncios": "Não verificado",
      "disponivel": true,
-     "verificado": "2026-12-20"
-    },
-    {
-     "id": "france24",
-     "titulo": "France 24",
-     "link": "https://www.france24.com/en/live",
-     "custo": "Grátis",
-     "anuncios": "Não verificado",
-     "disponivel": true,
-     "verificado": "2026-12-20"
-    },
-    {
-     "id": "aljazeera",
-     "titulo": "Al Jazeera English",
-     "link": "https://www.aljazeera.com/live",
-     "custo": "Grátis",
-     "anuncios": "Não verificado",
-     "disponivel": true,
-     "verificado": "2026-12-20"
-    },
-    {
-     "id": "euronews",
-     "titulo": "Euronews",
-     "link": "https://www.euronews.com/live",
-     "custo": "Grátis",
-     "anuncios": "Não verificado",
-     "disponivel": true,
-     "verificado": "2026-12-20"
+     "verificado": "2026-12-21"
     }
    ]
   }
